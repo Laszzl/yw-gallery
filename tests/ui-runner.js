@@ -51,7 +51,11 @@
         app.render['show' + view + 'View']('p0');
         await tick();
         check(width + ' ' + view + ' 无横向溢出', doc.documentElement.scrollWidth <= width + 1);
-        if (view === 'Settings') check(width + ' 云端表单可见', el.cloudForm.offsetWidth > 0);
+        if (view === 'Settings') {
+          const buttons = el.cloudForm.querySelectorAll('button');
+          check(width + ' 仅提供登录', el.cloudForm.offsetWidth > 0 && buttons.length === 1 &&
+            buttons[0].textContent.trim() === '登录' && el.cloudActions.hidden);
+        }
       }
       if (width <= 768) {
         const chips = el.switcherScrollArea.children;

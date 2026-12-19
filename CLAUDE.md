@@ -38,7 +38,7 @@
 - `js/state.js`：state/viewState、序列化、数据归一化、导入数据清洗和视图状态兜底。
 - `js/validators.js`：导入数据校验，包括根结构、重复 ID、引用关系、数量、日期、布尔值和图片数组类型。
 - `js/storage.js`：IndexedDB/localStorage 读写、迁移、导入导出、保存队列、容量提示（describeStorage）与本地和云端共用的恢复入口（restoreBackup）。
-- `js/cloud.js`：Supabase Auth 注册、登录、退出和手动上传、恢复。getEmail 仅提供当前登录邮箱，界面由 render.js 的 syncCloud 更新。
+- `js/cloud.js`：Supabase Auth 登录、退出和手动上传、恢复。getEmail 仅提供当前登录邮箱，界面由 render.js 的 syncCloud 更新。
 - `js/formatters.js`：集中维护面向 UI 的展示文案与日期/数量状态格式化。
 - `js/data.js`：业务数据查询、创建、删除、排序、状态切换和图片集合写入等数据层操作。
 - `js/media.js`：FileReader、图片 Data URL 读取和后续图片处理能力。
@@ -176,6 +176,7 @@
 - 导出/导入: JSON 文件下载 + 上传验证。
 
 ### Supabase 云端备份
+- 账号由管理员在 YuanWei 项目的 Supabase Authentication 中创建。网页仅支持已有账号登录，不提供注册入口或注册请求。
 - 使用 YuanWei 项目和浏览器公开密钥。会话仅保留在当前页面内存中，禁用管理密钥。登录、退出、切换页面都不会自动传输图库，退出不清空设备上的本地图库。
 - 每个账号拥有独立图库，8 张表按 owner_id 实施 RLS。people、groups、categories、items 保留原始 local_id 和数组顺序，数据库 UUID 只用于内部关联。group_order、category_order、collapsed_state 保存排序与折叠，config 保存账号版本。
 - 仅在用户确认后通过 yw_save 事务替换当前账号的云端图库，比较上传前读取的版本防止并发覆盖。yw_load 返回完整快照，恢复前必须确认。图片仍使用 Data URL。

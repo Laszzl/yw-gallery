@@ -73,9 +73,16 @@ async function run() {
     }
     if (url.endsWith('yw_load')) return Response.json({ revision: 'revision', data: saved });
     if (url.includes('/config?')) return Response.json([]);
+    if (url.endsWith('/auth/v1/logout?scope=local')) return new Response(null, { status: 204 });
+    assert.equal(url, app.config.SUPABASE_URL + '/auth/v1/token?grant_type=password');
+    assert.deepEqual(body, { email: 'demo@example.invalid', password: 'test' });
     return Response.json({ access_token: 'mock', user: { id: 'demo' } });
   };
-  await app.cloud.login('demo@example.invalid', 'test', false);
+  const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.doesNotMatch(page, /signup|注册账号/);
+  assert.match(page, /type="submit">登录/);
+  await app.cloud.login('demo@example.invalid', 'test');
+  assert.equal(app.cloud.getEmail(), 'demo@example.invalid');
   await app.cloud.upload();
   assert.equal(saved.people[0].id, 'new');
   app.state.restoreStateFromData(JSON.parse(previous));

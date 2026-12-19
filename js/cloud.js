@@ -35,14 +35,9 @@
     }
   }
 
-  async function login(email, password, signup) {
-    const path = signup ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-    const auth = await request(path, { email, password }, false);
-    if (!auth?.access_token) {
-      if (!signup || !auth?.id) throw new Error('未能登录，请重试。');
-      return '请查收验证邮件，完成验证后登录。已有账号可直接登录。';
-    }
-    if (!auth.user?.id) throw new Error('无法确认账号，请重新登录。');
+  async function login(email, password) {
+    const auth = await request('/auth/v1/token?grant_type=password', { email, password }, false);
+    if (!auth?.access_token || !auth.user?.id) throw new Error('无法确认账号，请重新登录。');
     session = { token: auth.access_token, userId: auth.user.id, email };
     return '已登录，尚未传输图库。';
   }

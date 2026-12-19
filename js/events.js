@@ -59,12 +59,11 @@
     const form = elements.cloudForm;
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const signup = event.submitter?.value === 'signup';
       YW.forms.withFormLock(form, 'cloud', async () => {
         const email = form.elements.email.value.trim();
         const password = form.elements.password.value;
         form.elements.password.value = '';
-        await runCloudAction(() => YW.cloud.login(email, password, signup));
+        await runCloudAction(() => YW.cloud.login(email, password));
       });
     });
     YW.render.syncCloud('', false);
