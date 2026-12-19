@@ -256,36 +256,49 @@
               </div>
               <div id="categoryOverviewList" class="overview-list"></div>
             </section>
-            <section class="settings-block wide-block">
+            <section class="settings-block wide-block data-management">
               <div class="section-heading left">
                 <h2>数据管理</h2>
               </div>
-              <p class="cloud-note" id="storageInfo"></p>
-              <div class="data-manage-actions">
-                <button id="exportDataBtn" class="primary-button" type="button">导出备份</button>
-                <label class="file-picker primary-button">
-                  导入备份
-                  <input id="importDataInput" class="visually-hidden-input" type="file" accept=".json,application/json" />
-                </label>
-              </div>
-            </section>
-            <section class="settings-block wide-block">
-              <div class="section-heading left"><h2>云端备份</h2></div>
-              <p class="cloud-note">请使用管理员创建的 YuanWei 图库账号登录。仅在手动上传或恢复时传输图库，退出后本机仍保留数据。</p>
-              <form id="cloudForm" class="compact-form" method="post" hidden>
-                <div class="form-grid two-columns">
-                  <label>邮箱<input type="email" autocomplete="username" name="email" required /></label>
-                  <label>密码<input type="password" autocomplete="current-password" name="password" required /></label>
-                </div>
-                <div class="data-manage-actions">
+              <section class="backup-section">
+                <h3>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 19a5 5 0 0 1-1-9.9 7 7 0 0 1 13.5 1.6A4.25 4.25 0 0 1 18.5 19H7Z" />
+                  </svg>
+                  云端备份
+                </h3>
+                <p class="data-note">登录后可手动上传图库，或在其他设备上恢复。退出登录后，本机仍保留图库。</p>
+                <form id="cloudForm" method="post" hidden>
+                  <label>邮箱<input type="email" autocomplete="username" name="email" placeholder="管理员分配的账号邮箱" required /></label>
+                  <label>密码<input type="password" autocomplete="current-password" name="password" placeholder="输入密码" required /></label>
                   <button class="primary-button" type="submit">登录</button>
+                </form>
+                <p class="data-note" id="cloudStatus" role="status"></p>
+                <div class="data-manage-actions" id="cloudActions" hidden>
+                  <button class="primary-button" type="button" id="cloudUpload">上传到云端</button>
+                  <button class="secondary-button" type="button" id="cloudDownload">从云端恢复</button>
+                  <button class="secondary-button" type="button" id="cloudLogout">退出登录</button>
                 </div>
-              </form>
-              <p class="cloud-note" id="cloudStatus" role="status"></p>
-              <div class="data-manage-actions" id="cloudActions" hidden>
-                <button class="primary-button" type="button" id="cloudUpload">上传到云端</button>
-                <button class="secondary-button" type="button" id="cloudDownload">从云端恢复</button>
-                <button class="secondary-button" type="button" id="cloudLogout">退出登录</button>
+              </section>
+              <section class="backup-section">
+                <h3>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                  </svg>
+                  本地备份
+                </h3>
+                <p class="data-note">将图库导出为 JSON 文件，或从已有文件恢复。无需登录。</p>
+                <div class="data-manage-actions">
+                  <button id="exportDataBtn" class="primary-button" type="button">导出备份</button>
+                  <label class="file-picker secondary-button">
+                    导入备份
+                    <input id="importDataInput" class="visually-hidden-input" type="file" accept=".json,application/json" />
+                  </label>
+                </div>
+              </section>
+              <div class="storage-summary">
+                <h3>本机存储空间</h3>
+                <p class="data-note" id="storageInfo"></p>
               </div>
             </section>
           </div>

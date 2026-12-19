@@ -901,6 +901,17 @@
     box-shadow: none;
   }
 
+  #cloudForm,
+  #cloudActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  #cloudLogout {
+    margin-inline-start: 0;
+  }
+
   /* ── Action grids (stack vertically) ── */
   .inline-actions,
   .form-footer-actions,
