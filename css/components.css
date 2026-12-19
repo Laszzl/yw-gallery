@@ -629,7 +629,7 @@
   gap: 20px;
 }
 
-.category-form-row {
+.settings-field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -794,33 +794,14 @@ select:focus {
   box-shadow: var(--shadow-control), 0 0 0 4px rgba(17, 17, 17, 0.05);
 }
 
-.data-management .section-heading,
-.data-management h3,
+.backup-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .data-note {
   margin: 0;
-}
-
-.backup-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-.backup-section + .backup-section,
-.storage-summary {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-
-.data-management h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.data-note {
   color: var(--muted);
   overflow-wrap: anywhere;
   line-height: 1.5;
@@ -828,36 +809,45 @@ select:focus {
 }
 
 .storage-summary {
+  flex: 1;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+.backup-section > :last-child,
+#cloudForm {
+  margin-top: auto;
 }
 
 #cloudStatus:empty {
   display: none;
 }
 
-#cloudForm {
+#cloudForm,
+#cloudActions {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
 }
 
+#cloudForm label,
 #cloudForm input {
   min-width: 0;
 }
 
-#cloudForm button {
-  min-width: 108px;
-  min-height: var(--field-height);
+#cloudLogout {
+  justify-self: start;
 }
 
-#cloudLogout {
-  margin-inline-start: auto;
-  background: var(--accent-soft);
-  color: var(--text);
-  box-shadow: none;
+.data-manage-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }

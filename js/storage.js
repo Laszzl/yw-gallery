@@ -4,6 +4,7 @@
   const { DB_NAME, DB_VERSION, DB_STORE, DB_KEY, STORAGE_KEY, SAVE_FAILURE_MESSAGE } = YW.config;
 
   let lastRevision = 0;
+  let fileUsesIndexedDB = false;
   let writeQueue = Promise.resolve();
 
   function isFileProtocol() {
@@ -50,12 +51,10 @@
 
   async function saveFileProtocolState(data) {
     const localResult = writeLocalStorageState(data);
-    if (!localResult.ok) {
-      console.error('file:// localStorage 保存失败，数据未写入稳定本地路径:', localResult.error);
-      return { ok: false, storage: null };
-    }
-
     const indexedResult = await writeIndexedDBState(data);
+    if (!localResult.ok && !indexedResult.ok) return failedWrite(localResult, indexedResult);
+    fileUsesIndexedDB = !localResult.ok;
+    if (fileUsesIndexedDB) return indexedResult;
     if (!indexedResult.ok) {
       console.warn('file:// IndexedDB 镜像保存失败，已保留 localStorage 数据:', indexedResult.error);
       return localResult;
@@ -72,7 +71,20 @@
     if (localResult.ok) return localResult;
 
     console.error('localStorage 保存失败:', localResult.error);
-    return { ok: false, storage: null };
+    return failedWrite(localResult, indexedResult);
+  }
+
+  function failedWrite(local, indexed) {
+    return { ok: false, storage: null, errors: [local.error, indexed.error] };
+  }
+
+  function describeWriteError(error) {
+    const names = (error.errors || []).map(e => e?.name);
+    if (names.includes('QuotaExceededError')) return '浏览器存储空间不足，请换用空间充足的浏览器重试。';
+    if (names.includes('SecurityError') || names.includes('NotAllowedError')) {
+      return '浏览器限制了本地存储，请允许保存网站数据后重试。';
+    }
+    return '无法写入浏览器存储，请检查可用空间和存储权限。';
   }
 
   function saveState(candidate = YW.state.serializeState()) {
@@ -88,7 +100,7 @@
   async function saveStateStrict(candidate) {
     const result = await saveState(candidate);
     if (!result || !result.ok) {
-      throw new Error(SAVE_FAILURE_MESSAGE);
+      throw new AggregateError(result?.errors || [], SAVE_FAILURE_MESSAGE);
     }
     return result;
   }
@@ -164,6 +176,10 @@
   function chooseFileProtocolLoadSource(indexedDBSnapshot, localStorageSnapshot) {
     const indexed = indexedDBSnapshot?.ok ? indexedDBSnapshot : null;
     const local = localStorageSnapshot?.ok ? localStorageSnapshot : null;
+    // 大图库可能只写入了 IndexedDB，旧的 localStorage 记录不能遮住新版（包括主动清空）。
+    if (indexed && indexed.revision > (local?.revision ?? 0)) {
+      return { snapshot: indexed, shouldMirrorLocal: true, conflict: null };
+    }
     if (local && (local.weight > 0 || local.revision > 0)) {
       return {
         snapshot: local,
@@ -237,11 +253,16 @@
       } else if (decision.conflict === 'emptyIndexedDB') {
         console.warn('file:// 下 IndexedDB 存在空数据，已忽略并优先加载 localStorage。');
       } else if (decision.conflict === 'emptyLocalStorage') {
-        console.warn('file:// 下 localStorage 为空，已加载 IndexedDB 并镜像到 localStorage。');
+        console.warn('file:// 下 localStorage 为空，已加载 IndexedDB。');
       }
 
       const changed = YW.state.restoreStateFromData(decision.snapshot.data);
-      if (decision.shouldMirrorLocal || changed) {
+      fileUsesIndexedDB = decision.snapshot.source === 'indexedDB';
+      if (decision.shouldMirrorLocal && !changed) {
+        // 只补齐镜像，避免每次打开大图库都重写数据库并递增版本。
+        const mirror = writeLocalStorageState({ ...decision.snapshot.data, _ywRevision: decision.snapshot.revision });
+        fileUsesIndexedDB = !mirror.ok;
+      } else if (changed) {
         const saved = await saveState();
         if (!saved.ok) await YW.modals.showModal('已载入备份，但本机存储空间不足或不可用。请先导出备份。');
       }
@@ -327,8 +348,8 @@
     if (shell) shell.inert = true;
     try {
       await saveStateStrict(validation.data);
-    } catch {
-      await YW.modals.showModal('导入未完成，原数据已保留。请检查浏览器存储空间和权限后重试。');
+    } catch (error) {
+      await YW.modals.showModal('导入未完成，原数据已保留。' + describeWriteError(error));
       return false;
     } finally {
       if (shell) shell.inert = false;
@@ -343,9 +364,16 @@
   async function describeStorage() {
     if (isFileProtocol()) {
       try {
-        const size = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size / 1048576;
-        return '本地备份约 ' + size.toFixed(2) + ' MB' +
-          (size >= 3 ? ' · 图片较多，建议立即导出备份，避免超出浏览器容量。' : ' · 浏览器容量有限，请定期导出。');
+        const record = fileUsesIndexedDB
+          ? JSON.stringify(YW.state.serializeState())
+          : localStorage.getItem(STORAGE_KEY) || '';
+        const bytes = new Blob([record]).size;
+        if (!bytes) return '已用 0 KB';
+        if (bytes < 1024) return '已用不足 1 KB';
+        if (bytes < 1048576) return '已用 ' + Math.round(bytes / 1024) + ' KB';
+        const mb = bytes / 1048576;
+        return '已用 ' + Number(mb.toFixed(2)) + ' MB' +
+          (!fileUsesIndexedDB && mb >= 3 ? ' · 建议备份' : '');
       } catch { return '浏览器本地存储不可用，请导出备份。'; }
     }
     try {

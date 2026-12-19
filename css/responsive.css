@@ -67,7 +67,7 @@
     grid-template-columns: 1fr;
   }
 
-  .category-form-row {
+  .settings-field-row {
     grid-template-columns: 1fr;
   }
 
@@ -145,7 +145,7 @@
   }
 
   .person-upload-summary-grid,
-  .category-form-row {
+  .settings-field-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -775,7 +775,7 @@
   .form-grid.two-columns,
   .dual-upload-grid,
   .settings-stack-layout,
-  .category-form-row,
+  .settings-field-row,
   .person-form-layout,
   .person-manager-layout,
   .add-row-grid-bottom,
@@ -901,15 +901,19 @@
     box-shadow: none;
   }
 
-  #cloudForm,
-  #cloudActions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+  .data-management .backup-section {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
   }
 
-  #cloudLogout {
-    margin-inline-start: 0;
+  .data-management .backup-section + .backup-section {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
   }
 
   /* ── Action grids (stack vertically) ── */
@@ -1308,11 +1312,4 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   pointer-events: none;
-}
-
-/* ── 数据管理 ── */
-.data-manage-actions {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
 }

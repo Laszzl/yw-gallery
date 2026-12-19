@@ -8,7 +8,7 @@ const { webcrypto } = require('node:crypto');
 async function run() {
   const result = {};
   const context = vm.createContext({
-    YW: {}, File, crypto: webcrypto, AbortController, setTimeout, clearTimeout,
+    YW: {}, File, Blob, crypto: webcrypto, AbortController, setTimeout, clearTimeout,
     location: { protocol: 'file:' }, matchMedia: () => ({ matches: false }),
     document: { querySelector: () => result },
   });
@@ -23,16 +23,18 @@ async function run() {
   const app = context.YW;
   const previous = JSON.stringify(app.state.serializeState());
   const candidate = { people: [{ id: 'new', name: '测试' }], groups: [], categories: [], items: [] };
-  app.modals = { showModal: async () => true };
+  let message;
+  app.modals = { showModal: async text => { message = text; return true; } };
   app.render = { renderAll() {} };
   let local;
   context.localStorage = {
-    setItem() { throw Error('QuotaExceededError'); },
+    setItem() { throw new DOMException('full', 'QuotaExceededError'); },
     getItem: () => local,
     removeItem() { local = null; },
   };
   assert.equal(await app.storage.restoreBackup(candidate), false);
   assert.equal(JSON.stringify(app.state.serializeState()), previous);
+  assert.match(message, /空间不足/);
   context.localStorage.setItem = (_, value) => { local = value; };
   assert.equal(await app.storage.restoreBackup(candidate), true);
   assert.equal(JSON.parse(local).people[0].id, 'new');
@@ -61,6 +63,42 @@ async function run() {
   assert.equal(indexed.people[0].id, 'new');
   assert.equal(local, null);
   console.log('PASS 配额不足保留原数据、文件镜像失败、回退迁移和版本隔离');
+  context.location.protocol = 'file:';
+  local = JSON.stringify(indexed);
+  const smallRecord = local;
+  const writeLocal = context.localStorage.setItem;
+  context.localStorage.setItem = (key, value) => {
+    if (value.length > 5 * 1024 * 1024) throw new DOMException('full', 'QuotaExceededError');
+    writeLocal(key, value);
+  };
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(6 * 1024 * 1024);
+  const large = { ...candidate, people: [{ id: 'large', name: '测试', galleryPhotos: [photo] }] };
+  const file = new File([JSON.stringify(large)], 'large.json', { type: 'application/json' });
+  assert.equal(await app.storage.importData(file), true);
+  assert.equal(local, smallRecord);
+  assert.equal(indexed.people[0].id, 'large');
+  const revision = indexed._ywRevision;
+  app.state.restoreStateFromData(candidate);
+  assert.equal(await app.storage.loadState(), true);
+  assert.equal(app.state.state.people[0].galleryPhotos[0].length, photo.length);
+  assert.equal(indexed._ywRevision, revision);
+  assert.equal(await app.storage.describeStorage(), '已用 6 MB');
+  const db = context.indexedDB;
+  context.indexedDB = { open() { throw new DOMException('denied', 'SecurityError'); } };
+  context.localStorage.setItem = () => { throw new DOMException('denied', 'SecurityError'); };
+  assert.equal(await app.storage.restoreBackup(candidate), false);
+  assert.match(message, /限制了本地存储/);
+  assert.equal(app.state.state.people[0].id, 'large');
+  assert.equal(indexed._ywRevision, revision);
+  context.indexedDB = db;
+  await app.storage.saveStateStrict(app.state.createEmptyState());
+  await app.storage.loadState();
+  assert.equal(app.state.state.people.length, 0);
+  context.localStorage.setItem = writeLocal;
+  assert.equal(await app.storage.restoreBackup(candidate), true);
+  assert.equal(JSON.parse(local)._ywRevision, indexed._ywRevision);
+  context.location.protocol = 'http:';
+  console.log('PASS 6 MB 导入、重载、用量、权限失败保护、清空与恢复双写');
   let saved;
   context.fetch = async (url, options) => {
     const body = options.body && JSON.parse(options.body);
