@@ -37,7 +37,8 @@
 - `js/utils.js`：通用纯函数与轻量 DOM helper；避免放入具体业务流程。
 - `js/state.js`：state/viewState、序列化、数据归一化、导入数据清洗和视图状态兜底。
 - `js/validators.js`：导入数据校验，包括根结构、重复 ID、引用关系、数量、日期、布尔值和图片数组类型。
-- `js/storage.js`：IndexedDB/localStorage 读写、迁移、导入导出、保存队列。
+- `js/storage.js`：IndexedDB/localStorage 读写、迁移、导入导出、保存队列、容量提示（describeStorage）与本地和云端共用的恢复入口（restoreBackup）。
+- `js/cloud.js`：Supabase Auth 注册、登录、退出和手动上传、恢复。getEmail 仅提供当前登录邮箱，界面由 render.js 的 syncCloud 更新。
 - `js/formatters.js`：集中维护面向 UI 的展示文案与日期/数量状态格式化。
 - `js/data.js`：业务数据查询、创建、删除、排序、状态切换和图片集合写入等数据层操作。
 - `js/media.js`：FileReader、图片 Data URL 读取和后续图片处理能力。
@@ -167,9 +168,18 @@
 ### 存储
 - IndexedDB: 数据库 `yw_gallery_v1`，store `app_data`，key `state`。
 - localStorage 回退: key `yw_data`，IndexedDB 失败时自动回退写入。
-- 本地服务器存储: 启动时优先加载有效 IndexedDB 数据；仅当 IndexedDB 无有效数据且 localStorage 有有效数据时迁移到 IndexedDB。两边都有不同的非空数据时优先保留 IndexedDB，并保留 localStorage 以便手动恢复。
-- `file://` 双击存储: 启动时优先加载 localStorage 中非空有效数据；localStorage 为空且 IndexedDB 有有效数据时加载 IndexedDB 并镜像到 localStorage。保存时先写入 localStorage，再尝试同步 IndexedDB，IndexedDB 失败不得阻止本地数据保存。
+- `_ywRevision` 是存储层写入的本机版本号，旧记录视为 0。它不进入业务 state、云端数据或 JSON 导出。明确保存的空记录也参与版本判断。
+- 本地服务器默认优先有效 IndexedDB。localStorage 具有更高版本时优先恢复并迁移，迁移成功后仅清理未变化的副本。旧版非空冲突保留原 IndexedDB 优先策略。
+- 双击打开时优先读取有效的非空或带版本 localStorage。缺少该记录时从 IndexedDB 恢复并尝试镜像。先保存 localStorage，再尝试 IndexedDB，镜像失败不影响本地保存。
+- 导入与云端恢复均先校验并确认，使用 normalizeState(candidate) 整理独立副本，saveStateStrict(candidate) 成功后才替换内存数据。
+- 设置页显示站点容量估算。双击场景显示本地记录的估计大小，达到 3 MB 提醒备份，实际配额由浏览器决定。
 - 导出/导入: JSON 文件下载 + 上传验证。
+
+### Supabase 云端备份
+- 使用 YuanWei 项目和浏览器公开密钥。会话仅保留在当前页面内存中，禁用管理密钥。登录、退出、切换页面都不会自动传输图库，退出不清空设备上的本地图库。
+- 每个账号拥有独立图库，8 张表按 owner_id 实施 RLS。people、groups、categories、items 保留原始 local_id 和数组顺序，数据库 UUID 只用于内部关联。group_order、category_order、collapsed_state 保存排序与折叠，config 保存账号版本。
+- 仅在用户确认后通过 yw_save 事务替换当前账号的云端图库，比较上传前读取的版本防止并发覆盖。yw_load 返回完整快照，恢复前必须确认。图片仍使用 Data URL。
+- 数据库迁移记录见 supabase/migrations。已部署的迁移不得重复运行。
 
 ### 导入导出兼容
 - `people[]`、`groups[]`、`categories[]`、`items[]` 是导入必需数组。
@@ -254,7 +264,7 @@
 
 - 修改代码后刷新浏览器即可生效。
 - 文档或代码修改后，提交前运行 `git diff -- AGENTS.md CLAUDE.md` 或对应文件 diff 审阅变更。
-- 轻量架构验证可通过静态服务打开 `tests/smoke.html`；测试逻辑位于 `tests/smoke-runner.js`，不引入测试框架或构建步骤。
+- 轻量架构验证可通过静态服务打开 `tests/smoke.html`；测试逻辑位于 `tests/smoke-runner.js`，不引入测试框架或构建步骤。运行 `node tests/storage-test.js` 检查模拟保存失败及云端交互，通过静态服务访问 `tests/ui.html` 检查隔离 IndexedDB 和不同宽度的界面。
 - 提交前确认 `git status --short` 只包含本次任务预期文件。
 - 完成验证并确认 `git status --short` 只包含本次任务预期文件后，自动提交并推送到 GitHub（git add + commit + push）。
 - 代码变更导致 `AGENTS.md` 或 `CLAUDE.md` 描述不符时，询问用户是否同步更新规范。

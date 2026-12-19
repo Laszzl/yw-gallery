@@ -175,7 +175,7 @@
     return normalizeState();
   }
 
-  function ensureOrderMaps() {
+  function ensureOrderMaps(state) {
     let changed = false;
     if (!state.groupOrderByPerson || typeof state.groupOrderByPerson !== 'object') {
       state.groupOrderByPerson = {};
@@ -188,7 +188,7 @@
     return changed;
   }
 
-  function normalizeItems() {
+  function normalizeItems(state) {
     let changed = false;
     if (!Array.isArray(state.items)) {
       state.items = [];
@@ -227,7 +227,7 @@
     return changed;
   }
 
-  function pruneMissingPeopleOrders(peopleIdSet) {
+  function pruneMissingPeopleOrders(state, peopleIdSet) {
     let changed = false;
     for (const personId of Object.keys(state.groupOrderByPerson)) {
       if (!peopleIdSet.has(personId)) {
@@ -244,7 +244,7 @@
     return changed;
   }
 
-  function normalizeReferences(peopleIdSet, groupIdSet) {
+  function normalizeReferences(state, peopleIdSet, groupIdSet) {
     let changed = false;
     const originalCategoryLength = state.categories.length;
     state.categories = state.categories.filter((category) => groupIdSet.has(category.groupId));
@@ -279,7 +279,7 @@
     return changed;
   }
 
-  function normalizePersonGroupOrder(personId, groupIds) {
+  function normalizePersonGroupOrder(state, personId, groupIds) {
     const currentOrder = state.groupOrderByPerson[personId];
     const nextOrder = normalizeOrderList(currentOrder, groupIds);
     if (arraysEqual(currentOrder, nextOrder)) return false;
@@ -287,7 +287,7 @@
     return true;
   }
 
-  function normalizePersonCategoryOrders(personId, groupIdSet) {
+  function normalizePersonCategoryOrders(state, personId, groupIdSet) {
     let changed = false;
     if (!state.categoryOrderByPerson[personId] || typeof state.categoryOrderByPerson[personId] !== 'object') {
       state.categoryOrderByPerson[personId] = {};
@@ -322,22 +322,22 @@
     return changed;
   }
 
-  function normalizeState() {
+  function normalizeState(state = YW.state.state) {
     let changed = false;
     const peopleIds = state.people.map((p) => p.id);
     const peopleIdSet = new Set(peopleIds);
     const groupIds = state.groups.map((g) => g.id);
     const groupIdSet = new Set(groupIds);
 
-    changed = ensureOrderMaps() || changed;
-    changed = normalizeReferences(peopleIdSet, groupIdSet) || changed;
-    changed = normalizeItems() || changed;
-    changed = pruneMissingPeopleOrders(peopleIdSet) || changed;
+    changed = ensureOrderMaps(state) || changed;
+    changed = normalizeReferences(state, peopleIdSet, groupIdSet) || changed;
+    changed = normalizeItems(state) || changed;
+    changed = pruneMissingPeopleOrders(state, peopleIdSet) || changed;
 
     for (const person of state.people) {
       changed = normalizePersonGallery(person) || changed;
-      changed = normalizePersonGroupOrder(person.id, groupIds) || changed;
-      changed = normalizePersonCategoryOrders(person.id, groupIdSet) || changed;
+      changed = normalizePersonGroupOrder(state, person.id, groupIds) || changed;
+      changed = normalizePersonCategoryOrders(state, person.id, groupIdSet) || changed;
     }
 
     return changed;

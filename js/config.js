@@ -5,6 +5,8 @@
     DATE_MIN_YEAR: 1950,
     DATE_PICKER_SCROLL_DEBOUNCE_MS: 150,
     DB_NAME: 'yw_gallery_v1',
+    SUPABASE_URL: 'https://hcwxzkhywopikmnytlty.supabase.co',
+    SUPABASE_KEY: 'sb_publishable_4cKZTWPJ2QuRewuPmLaoXA_wTWVlqZ0',
     DB_VERSION: 1,
     DB_STORE: 'app_data',
     DB_KEY: 'state',

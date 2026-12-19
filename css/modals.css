@@ -63,7 +63,7 @@
   display: flex;
   gap: 0;
   position: relative;
-  height: var(--datepicker-height);
+  height: 220px;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: rgba(15, 23, 42, 0.03);
@@ -142,8 +142,9 @@
   user-select: none;
 }
 
-.checkbox-label input {
-  display: none;
+.photo-thumb-replace:focus-visible,
+.photo-thumb-item:focus-within .photo-thumb-replace {
+  opacity: 1;
 }
 
 .checkbox-ui {
@@ -244,7 +245,7 @@
 .modal-title {
   margin: 0;
   font-size: var(--text-xl);
-  letter-spacing: var(--letter-flat);
+  letter-spacing: -0.02em;
 }
 
 .modal-subtitle,
@@ -338,11 +339,6 @@
   box-shadow: none;
 }
 
-.photo-thumb-replace:focus-visible,
-.photo-thumb-item:focus-within .photo-thumb-replace {
-  opacity: 1;
-}
-
 @media (hover: none), (max-width: 768px) {
   .photo-thumb-replace {
     inset: auto 8px 8px auto;
@@ -423,4 +419,3 @@
   width: 100%;
   min-height: 48px;
 }
-

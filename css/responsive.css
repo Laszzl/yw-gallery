@@ -4,7 +4,7 @@
    ═══════════════════════════════════════════════ */
 
 /* ── iPad 横版（仅触控微调，布局保持 Mac 原样）── */
-@media (hover: none) and (pointer: coarse) and (max-width: 1366px) {
+@media (max-width: 1366px) {
   /* 按钮间距适配触控 */
   .topbar-actions,
   .person-photo-actions,
@@ -85,7 +85,7 @@
   }
 
   .manager-row .order-actions {
-    margin-left: 0;
+    margin-left: 0 !important;
     margin-top: 12px;
   }
 
@@ -127,7 +127,7 @@
   }
 
   .date-picker-columns {
-    --datepicker-height: 200px;
+    height: 200px;
   }
 }
 
@@ -348,7 +348,7 @@
     min-width: 130px;
     padding: 0 28px;
     font-size: 1.05rem;
-    font-weight: var(--fw-heavy);
+    font-weight: 650;
     letter-spacing: 0.01em;
   }
 
@@ -438,7 +438,7 @@
     -webkit-backdrop-filter: saturate(170%) blur(16px);
     backdrop-filter: saturate(170%) blur(16px);
     font-size: 0.92rem;
-    font-weight: var(--fw-medium);
+    font-weight: 560;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -494,7 +494,7 @@
     font-size: 1.5rem;
     line-height: 1.08;
     font-weight: 680;
-    letter-spacing: var(--letter-flat);
+    letter-spacing: -0.04em;
     color: var(--ios-label);
     margin: 0;
     padding: 0;
@@ -503,8 +503,8 @@
   .category-section-title {
     color: var(--ios-label);
     font-size: 1.2rem;
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--letter-flat);
+    font-weight: 650;
+    letter-spacing: -0.03em;
     margin: 0;
   }
 
@@ -553,10 +553,10 @@
   }
 
   .selector-name {
-    font-size: 1.35rem;
-    font-weight: var(--fw-heavy);
+    font-size: 1.35rem !important;
+    font-weight: 650;
     line-height: 1.15;
-    letter-spacing: var(--letter-flat);
+    letter-spacing: -0.02em;
   }
 
   /* ═══════════════════════════════════════════════
@@ -574,8 +574,8 @@
   }
 
   .detail-hero-name {
-    font-size: 3.4rem;
-    letter-spacing: var(--letter-flat);
+    font-size: clamp(2.6rem, 15vw, 4.4rem);
+    letter-spacing: -0.065em;
   }
 
   .grouped-content {
@@ -612,13 +612,13 @@
   .subcategory-title {
     color: var(--ios-label);
     font-size: 1.2rem;
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--letter-flat);
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
 
   .form-heading {
     font-size: 1.1rem;
-    font-weight: var(--fw-heavy);
+    font-weight: 650;
     color: var(--ios-label);
   }
 
@@ -688,8 +688,8 @@
 
   .gallery-title {
     font-size: 1.2rem;
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--letter-flat);
+    font-weight: 650;
+    letter-spacing: -0.03em;
     color: var(--ios-label);
   }
 
@@ -741,7 +741,7 @@
   .text-item-title {
     color: var(--ios-label);
     font-size: 1rem;
-    font-weight: var(--fw-semibold);
+    font-weight: 620;
     line-height: 1.28;
   }
 
@@ -780,7 +780,7 @@
   .person-manager-layout,
   .add-row-grid-bottom,
   .person-upload-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
     gap: 12px;
   }
 
@@ -812,7 +812,7 @@
     font-weight: 600;
   }
 
-  input[type="text"],
+  :is(input[type="text"], input[type="email"], input[type="password"]),
   input[type="number"],
   input[type="date"],
   select,
@@ -825,7 +825,7 @@
     color: var(--ios-label);
   }
 
-  input[type="text"]:focus,
+  :is(input[type="text"], input[type="email"], input[type="password"]):focus,
   input[type="number"]:focus,
   input[type="date"]:focus,
   select:focus,
@@ -955,7 +955,7 @@
   .manager-row-title {
     color: var(--ios-label);
     font-size: 1.05rem;
-    font-weight: var(--fw-semibold);
+    font-weight: 620;
   }
 
   .overview-group-meta,
@@ -1140,7 +1140,7 @@
   }
 
   .date-picker-columns {
-    --datepicker-height: 190px;
+    height: 190px;
     border-radius: 18px;
     background: var(--ios-fill);
     border-color: transparent;
@@ -1279,6 +1279,11 @@
   max-width: 180px;
 }
 
+
+/* ── Photo counter on YW cards ── */
+.yw-card-image-wrap {
+  position: relative;
+}
 
 .photo-counter {
   position: absolute;

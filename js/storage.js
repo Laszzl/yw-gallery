@@ -3,6 +3,9 @@
 
   const { DB_NAME, DB_VERSION, DB_STORE, DB_KEY, STORAGE_KEY, SAVE_FAILURE_MESSAGE } = YW.config;
 
+  let lastRevision = 0;
+  let writeQueue = Promise.resolve();
+
   function isFileProtocol() {
     return window.location.protocol === 'file:';
   }
@@ -24,10 +27,11 @@
     try {
       const db = await openDB();
       const tx = db.transaction(DB_STORE, 'readwrite');
+      db.close();
       tx.objectStore(DB_STORE).put(data, DB_KEY);
       await new Promise((resolve, reject) => {
         tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
       });
       return { ok: true, storage: 'indexedDB', error: null };
     } catch (e) {
@@ -71,16 +75,18 @@
     return { ok: false, storage: null };
   }
 
-  async function saveState() {
-    const data = YW.state.serializeState();
-    if (isFileProtocol()) {
-      return saveFileProtocolState(data);
-    }
-    return saveDefaultProtocolState(data);
+  function saveState(candidate = YW.state.serializeState()) {
+    // 复制可变对象，排队期间后续编辑不会改变本次写入内容。
+    const data = YW.state.sanitizeStateData(candidate);
+    lastRevision = Math.max(Date.now(), lastRevision + 1);
+    data._ywRevision = lastRevision;
+    const write = () => isFileProtocol() ? saveFileProtocolState(data) : saveDefaultProtocolState(data);
+    writeQueue = writeQueue.then(write, write);
+    return writeQueue;
   }
 
-  async function saveStateStrict() {
-    const result = await saveState();
+  async function saveStateStrict(candidate) {
+    const result = await saveState(candidate);
     if (!result || !result.ok) {
       throw new Error(SAVE_FAILURE_MESSAGE);
     }
@@ -123,14 +129,19 @@
       ok: true,
       data: validation.data,
       weight: getStoredStateWeight(validation.data),
-      fingerprint: JSON.stringify(validation.data),
+      revision: Number.isSafeInteger(data._ywRevision) && data._ywRevision > 0 ? data._ywRevision : 0,
+      get fingerprint() { return JSON.stringify(validation.data); },
     };
   }
 
   function chooseLoadSource(indexedDBSnapshot, localStorageSnapshot) {
     const indexed = indexedDBSnapshot?.ok ? indexedDBSnapshot : null;
     const local = localStorageSnapshot?.ok ? localStorageSnapshot : null;
-    if (indexed && indexed.weight > 0) {
+    // 已明确保存的空状态也应优先于旧副本，避免删除后数据复活。
+    if (local && local.revision > (indexed?.revision ?? 0)) {
+      return { snapshot: local, shouldMigrateLocal: true, shouldRemoveLocal: true, conflict: null };
+    }
+    if (indexed && (indexed.weight > 0 || indexed.revision > 0)) {
       if (local && local.fingerprint !== indexed.fingerprint) {
         return {
           snapshot: indexed,
@@ -153,7 +164,7 @@
   function chooseFileProtocolLoadSource(indexedDBSnapshot, localStorageSnapshot) {
     const indexed = indexedDBSnapshot?.ok ? indexedDBSnapshot : null;
     const local = localStorageSnapshot?.ok ? localStorageSnapshot : null;
-    if (local && local.weight > 0) {
+    if (local && (local.weight > 0 || local.revision > 0)) {
       return {
         snapshot: local,
         shouldMirrorLocal: false,
@@ -178,6 +189,7 @@
     try {
       const db = await openDB();
       const tx = db.transaction(DB_STORE, 'readonly');
+      db.close();
       const request = tx.objectStore(DB_STORE).get(DB_KEY);
       const data = await new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
@@ -215,6 +227,7 @@
   async function loadState() {
     const indexedDBSnapshot = await readIndexedDBSnapshot();
     const localStorageSnapshot = readLocalStorageSnapshot();
+    lastRevision = Math.max(lastRevision, indexedDBSnapshot?.revision ?? 0, localStorageSnapshot?.revision ?? 0);
     if (isFileProtocol()) {
       const decision = chooseFileProtocolLoadSource(indexedDBSnapshot, localStorageSnapshot);
       if (!decision.snapshot) return false;
@@ -229,7 +242,8 @@
 
       const changed = YW.state.restoreStateFromData(decision.snapshot.data);
       if (decision.shouldMirrorLocal || changed) {
-        await saveStateStrict();
+        const saved = await saveState();
+        if (!saved.ok) await YW.modals.showModal('已载入备份，但本机存储空间不足或不可用。请先导出备份。');
       }
       return true;
     }
@@ -247,7 +261,14 @@
     if (decision.shouldMigrateLocal) {
       const result = await saveState();
       if (decision.shouldRemoveLocal && result && result.storage === 'indexedDB') {
-        localStorage.removeItem(STORAGE_KEY);
+        try {
+          const latest = readLocalStorageSnapshot();
+          if (latest?.revision === decision.snapshot.revision && latest.fingerprint === decision.snapshot.fingerprint) {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        } catch (error) {
+          console.warn('迁移完成，保留本地副本', error);
+        }
       }
     } else if (changed) {
       await saveStateStrict();
@@ -285,6 +306,10 @@
       return;
     }
 
+    return restoreBackup(data);
+  }
+
+  async function restoreBackup(data, source = '备份') {
     const validation = YW.state.validateImportedState(data);
     if (!validation.ok) {
       await YW.modals.showModal(validation.message);
@@ -292,19 +317,50 @@
     }
 
     const confirmed = await YW.modals.showModal(
-      `确认导入备份数据吗？将替换当前所有数据（${YW.state.state.people.length} 位体育生、${YW.state.state.items.length} 条 YW）。此操作不可撤销。`,
+      `确认导入${source}（${data.people.length} 位体育生、${data.items.length} 条 YW）吗？将替换当前所有数据（${YW.state.state.people.length} 位体育生、${YW.state.state.items.length} 条 YW）。此操作不可撤销。`,
       { showCancel: true }
     );
     if (!confirmed) return;
 
+    YW.state.normalizeState(validation.data);
+    const shell = YW.dom?.elements.pageShell;
+    if (shell) shell.inert = true;
+    try {
+      await saveStateStrict(validation.data);
+    } catch {
+      await YW.modals.showModal('导入未完成，原数据已保留。请检查浏览器存储空间和权限后重试。');
+      return false;
+    } finally {
+      if (shell) shell.inert = false;
+    }
     YW.state.restoreStateFromData(validation.data);
-    await saveStateStrict();
     YW.state.ensureValidViewState();
     YW.render.renderAll();
     await YW.modals.showModal(`数据导入成功！已恢复 ${YW.state.state.people.length} 位体育生、${YW.state.state.items.length} 条 YW`);
+    return true;
+  }
+
+  async function describeStorage() {
+    if (isFileProtocol()) {
+      try {
+        const size = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size / 1048576;
+        return '本地备份约 ' + size.toFixed(2) + ' MB' +
+          (size >= 3 ? ' · 图片较多，建议立即导出备份，避免超出浏览器容量。' : ' · 浏览器容量有限，请定期导出。');
+      } catch { return '浏览器本地存储不可用，请导出备份。'; }
+    }
+    try {
+      const estimate = await navigator.storage?.estimate();
+      if (estimate?.quota && Number.isFinite(estimate.usage)) {
+        const percent = Math.ceil(100 * estimate.usage / estimate.quota);
+        return '站点已用约 ' + percent + '%' + (percent >= 80 ? ' · 空间不足，请及时导出备份。' : '');
+      }
+    } catch { /* 部分浏览器不提供容量估算。 */ }
+    return '数据保存在此浏览器中，请定期导出备份。';
   }
 
   Object.assign(YW.storage, {
+    describeStorage,
+    restoreBackup,
     openDB,
     saveState,
     saveStateStrict,

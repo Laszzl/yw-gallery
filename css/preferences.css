@@ -87,7 +87,7 @@
   }
 
   /* ── Form Fields ── */
-  input[type="text"]:hover,
+  :is(input[type="text"], input[type="email"], input[type="password"]):hover,
   input[type="number"]:hover,
   input[type="date"]:hover,
   select:hover,
@@ -120,6 +120,12 @@
     filter: brightness(1.03);
   }
 
+  /* ── Date Picker Items ── */
+  .date-col-item:hover {
+    color: var(--text);
+    background: var(--hover-date-item-bg);
+    font-weight: 500;
+  }
 
   /* ── Cards: subtle scale lift ── */
   .selector-card:hover {
@@ -283,6 +289,13 @@
     background: rgba(255, 255, 255, 0.06);
   }
 
+  .selector-image-wrap,
+  .yw-card-image-wrap {
+  }
+
+  .gallery-card-image-wrap {
+  }
+
   .gallery-card {
     border-color: rgba(255, 255, 255, 0.06);
   }
@@ -356,7 +369,7 @@
   }
 
   /* Inputs & selects */
-  input[type="text"],
+  :is(input[type="text"], input[type="email"], input[type="password"]),
   input[type="number"],
   input[type="date"],
   select,
@@ -367,7 +380,7 @@
     box-shadow: var(--shadow-control);
   }
 
-  input[type="text"]:focus,
+  :is(input[type="text"], input[type="email"], input[type="password"]):focus,
   input[type="number"]:focus,
   input[type="date"]:focus,
   select:focus {
@@ -587,7 +600,7 @@
     }
 
 
-    input[type="text"],
+    :is(input[type="text"], input[type="email"], input[type="password"]),
     input[type="number"],
     input[type="date"],
     select,
@@ -596,7 +609,7 @@
       color: var(--ios-label);
     }
 
-    input[type="text"]:focus,
+    :is(input[type="text"], input[type="email"], input[type="password"]):focus,
     input[type="number"]:focus,
     input[type="date"]:focus,
     select:focus,

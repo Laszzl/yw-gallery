@@ -15,6 +15,7 @@
       athleteView: document.querySelector('#athleteView'),
       addView: document.querySelector('#addView'),
       settingsView: document.querySelector('#settingsView'),
+      pageShell: document.querySelector('.page-shell'),
       appMain: document.querySelector('.app-main'),
 
       athleteSwitcher: document.querySelector('#athleteSwitcher'),
@@ -55,6 +56,13 @@
       personHomePhotoSummary: document.querySelector('#personHomePhotoSummary'),
       personDetailPhotoSummary: document.querySelector('#personDetailPhotoSummary'),
 
+      storageInfo: document.querySelector('#storageInfo'),
+      cloudForm: document.querySelector('#cloudForm'),
+      cloudStatus: document.querySelector('#cloudStatus'),
+      cloudActions: document.querySelector('#cloudActions'),
+      cloudUpload: document.querySelector('#cloudUpload'),
+      cloudDownload: document.querySelector('#cloudDownload'),
+      cloudLogout: document.querySelector('#cloudLogout'),
       exportDataBtn: document.querySelector('#exportDataBtn'),
       importDataInput: document.querySelector('#importDataInput'),
 

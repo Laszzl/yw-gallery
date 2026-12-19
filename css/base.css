@@ -20,6 +20,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.checkbox-label input,
 .visually-hidden-input {
   position: absolute;
   width: 1px;
@@ -48,6 +49,8 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 .date-display-button:focus-visible,
+.mini-file-button:focus-within,
+.checkbox-label:focus-within,
 .file-picker:focus-within {
   outline: 3px solid rgba(0, 122, 255, 0.36);
   outline-offset: 3px;

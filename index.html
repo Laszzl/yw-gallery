@@ -260,12 +260,33 @@
               <div class="section-heading left">
                 <h2>数据管理</h2>
               </div>
+              <p class="cloud-note" id="storageInfo"></p>
               <div class="data-manage-actions">
                 <button id="exportDataBtn" class="primary-button" type="button">导出备份</button>
                 <label class="file-picker primary-button">
                   导入备份
                   <input id="importDataInput" class="visually-hidden-input" type="file" accept=".json,application/json" />
                 </label>
+              </div>
+            </section>
+            <section class="settings-block wide-block">
+              <div class="section-heading left"><h2>云端备份</h2></div>
+              <p class="cloud-note">使用 YuanWei 图库账号。仅在手动上传或恢复时传输图库，退出后本机仍保留数据。</p>
+              <form id="cloudForm" class="compact-form" method="post" hidden>
+                <div class="form-grid two-columns">
+                  <label>邮箱<input type="email" autocomplete="username" name="email" required /></label>
+                  <label>密码<input type="password" autocomplete="current-password" name="password" required /></label>
+                </div>
+                <div class="data-manage-actions">
+                  <button class="primary-button" type="submit">登录</button>
+                  <button class="secondary-button" type="submit" value="signup">注册账号</button>
+                </div>
+              </form>
+              <p class="cloud-note" id="cloudStatus" role="status"></p>
+              <div class="data-manage-actions" id="cloudActions" hidden>
+                <button class="primary-button" type="button" id="cloudUpload">上传到云端</button>
+                <button class="secondary-button" type="button" id="cloudDownload">从云端恢复</button>
+                <button class="secondary-button" type="button" id="cloudLogout">退出登录</button>
               </div>
             </section>
           </div>
@@ -385,7 +406,7 @@
 
     <template id="photoThumbTemplate">
       <div class="photo-thumb-item">
-        <img class="photo-thumb-img" alt="缩略图" />
+        <img loading="lazy" decoding="async" class="photo-thumb-img" alt="缩略图" />
         <button class="photo-thumb-replace" type="button" aria-label="替换图片" title="替换图片">
           <span>替换</span>
         </button>
@@ -399,7 +420,7 @@
     <template id="selectorCardTemplate">
       <article class="selector-card">
         <div class="selector-image-wrap">
-          <img class="selector-image" alt="体育生图片" />
+          <img loading="lazy" decoding="async" class="selector-image" alt="体育生图片" />
           <div class="selector-image-placeholder">暂无照片</div>
           <div class="selector-name-overlay">
             <h2 class="selector-name"></h2>
@@ -454,7 +475,7 @@
     <template id="ywCardTemplate">
       <article class="yw-card rail-card">
         <div class="yw-card-image-wrap">
-          <img class="yw-card-image" alt="YW 图片" draggable="false" />
+          <img loading="lazy" decoding="async" class="yw-card-image" alt="YW 图片" draggable="false" />
         </div>
         <div class="yw-card-body">
           <div class="card-topline">
@@ -478,7 +499,7 @@
     <template id="galleryCardTemplate">
       <article class="gallery-card rail-card">
         <div class="gallery-card-image-wrap">
-          <img class="gallery-card-image" alt="画廊图片" draggable="false" />
+          <img loading="lazy" decoding="async" class="gallery-card-image" alt="画廊图片" draggable="false" />
         </div>
       </article>
     </template>
@@ -540,6 +561,7 @@
     <script src="./js/state.js"></script>
     <script src="./js/media.js"></script>
     <script src="./js/storage.js"></script>
+    <script src="./js/cloud.js"></script>
     <script src="./js/formatters.js"></script>
     <script src="./js/data.js"></script>
     <script src="./js/view-models.js"></script>

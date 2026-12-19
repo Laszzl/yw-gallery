@@ -1,8 +1,7 @@
 .page-shell {
-  width: 100%;
-  min-height: 100vh;
-  margin: 0;
-  padding: 24px 24px 88px;
+  width: min(1440px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 24px 0 88px;
 }
 
 .topbar {
@@ -82,20 +81,9 @@
 }
 
 .switcher-chip {
-  min-width: 72px;
-  height: var(--control-height);
-  padding: 0 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.05rem;
-  font-weight: 500;
-  line-height: 1;
   background: rgba(255, 255, 255, 0.86);
   color: var(--text);
   border: 1px solid rgba(15, 23, 42, 0.08);
-  border-width: 1px;
-  flex-shrink: 0;
 }
 
 .danger-button,
@@ -197,6 +185,20 @@
   height: var(--control-height);
 }
 
+.switcher-chip {
+  min-width: 72px;
+  height: var(--control-height);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1;
+  border-width: 1px;
+  flex-shrink: 0;
+}
+
 .app-main {
   display: grid;
   gap: 28px;
@@ -238,7 +240,7 @@
 .subcategory-title,
 .overview-group-title {
   margin: 0;
-  letter-spacing: var(--letter-flat);
+  letter-spacing: -0.02em;
 }
 
 .form-heading {

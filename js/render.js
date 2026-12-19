@@ -70,7 +70,11 @@
 
     if (viewState.currentView === 'home') renderHomeView();
     if (viewState.currentView === 'athlete') renderAthleteView();
-    if (viewState.currentView === 'settings') { renderCategoryOverview(); syncGallerySettings(); }
+    if (viewState.currentView === 'settings') {
+      renderCategoryOverview();
+      syncGallerySettings();
+      YW.storage.describeStorage().then(text => { elements.storageInfo.textContent = text; });
+    }
 
   }
 
@@ -88,6 +92,16 @@
   function showHomeView() { showView('home'); }
   function showAddView() { showView('add'); }
   function showAthleteView(personId) { showView('athlete', personId); }
+  function syncCloud(message, busy) {
+    const email = YW.cloud.getEmail();
+    elements.cloudForm.hidden = Boolean(email);
+    elements.cloudActions.hidden = !email;
+    elements.cloudStatus.textContent = [email, message].filter(Boolean).join(' · ');
+    for (const node of [elements.cloudForm, elements.cloudActions]) {
+      node.querySelectorAll('button').forEach(button => { button.disabled = busy; });
+    }
+  }
+
   function showSettingsView() { showView('settings'); }
 
   function createEmptyText(text) {
@@ -563,6 +577,7 @@
     showAddView,
     showAthleteView,
     showSettingsView,
+    syncCloud,
     renderGallery,
     refreshCategoryCounts,
     refreshItemCard,

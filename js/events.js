@@ -46,6 +46,33 @@
     });
   }
 
+  async function runCloudAction(action) {
+    YW.render.syncCloud('正在连接…', true);
+    try {
+      YW.render.syncCloud(await action(), false);
+    } catch (error) {
+      YW.render.syncCloud(error.message, false);
+    }
+  }
+
+  function bindCloudEvents(elements) {
+    const form = elements.cloudForm;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const signup = event.submitter?.value === 'signup';
+      YW.forms.withFormLock(form, 'cloud', async () => {
+        const email = form.elements.email.value.trim();
+        const password = form.elements.password.value;
+        form.elements.password.value = '';
+        await runCloudAction(() => YW.cloud.login(email, password, signup));
+      });
+    });
+    YW.render.syncCloud('', false);
+    elements.cloudUpload.addEventListener('click', () => runCloudAction(YW.cloud.upload));
+    elements.cloudDownload.addEventListener('click', () => runCloudAction(YW.cloud.download));
+    elements.cloudLogout.addEventListener('click', () => runCloudAction(YW.cloud.logout));
+  }
+
   function bindSettingsEvents(elements) {
     // app-lifetime
     elements.settingsPersonSelect.addEventListener('change', (event) => {
@@ -76,8 +103,11 @@
     elements.importDataInput.addEventListener('change', async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
-      await YW.storage.importData(file);
-      event.target.value = '';
+      try {
+        await YW.storage.importData(file);
+      } finally {
+        event.target.value = '';
+      }
     });
 
     elements.galleryToggleBtn.addEventListener('click', async () => {
@@ -151,6 +181,7 @@
     bindGlobalModalEvents(elements);
     bindFileInputEvents(elements);
     bindSettingsEvents(elements);
+    bindCloudEvents(elements);
     bindFormOptionEvents(elements);
     bindFormEvents(elements);
     bindDatePickerEvents(elements);

@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   const result = document.querySelector('#result');
   const lines = [];
 
@@ -131,6 +131,44 @@
 
     loadDecision = YW.storage.chooseLoadSource(null, emptyLocalSnapshot);
     assert('存储加载：只有空 localStorage 时保持空状态', loadDecision.snapshot === null && !loadDecision.shouldMigrateLocal);
+
+    const fileChoice = YW.storage.chooseFileProtocolLoadSource;
+    assert('双击打开优先本地数据', fileChoice(sampleSnapshot, otherLocalSnapshot).snapshot === otherLocalSnapshot);
+    assert('双击打开缺少本地数据时镜像数据库', fileChoice(sampleSnapshot, emptyLocalSnapshot).shouldMirrorLocal);
+    const newer = YW.storage.createStoredStateSnapshot('localStorage', { ...otherSample, _ywRevision: 2 });
+    assert('回退写入后恢复新版', YW.storage.chooseLoadSource(sampleSnapshot, newer).snapshot === newer);
+    const cleared = YW.storage.createStoredStateSnapshot('localStorage', { ...emptyState, _ywRevision: 3 });
+    assert('主动清空后不复活旧数据', fileChoice(sampleSnapshot, cleared).snapshot === cleared &&
+      YW.storage.chooseLoadSource(sampleSnapshot, cleared).snapshot === cleared);
+    for (const [field, value, message] of [['date', '2025-02-29', '日期'], ['quantity', 0, '数量'], ['isGift', 'false', '赠送'], ['isOwnedNow', 1, '现存']]) {
+      const invalid = clone(sample);
+      invalid.items[0][field] = value;
+      expectInvalid('拒绝错误字段 ' + field, invalid, message);
+    }
+
+    // 测试页面仅操作内存。替换写入接口以免接触实际图库。
+    const storage = YW.storage;
+    YW.storage = { saveStateStrict: async () => {}, scheduleSave: async () => {} };
+    try {
+      const person = await YW.data.createPerson('测试', null, null);
+      assert('新增体育生', YW.data.findPersonById(person.id) === person);
+      await YW.data.setGalleryEnabled(person.id, true);
+      await YW.data.updateGalleryPhotos(person.id, ['a', 'b']);
+      YW.data.reorderGalleryPhotos(person.id, 0, 1);
+      assert('画廊开关与排序', person.galleryEnabled && person.galleryPhotos.join() === 'b,a');
+      const item = await YW.data.createItem({ ...sample.items[1], personId: person.id, groupId: 'g1' });
+      await YW.data.updateItemStatus(item.id, 'isGift', false);
+      assert('新增和切换状态', !YW.data.findItemById(item.id).isGift);
+      assert('跨体育生禁止排序', !YW.data.reorderItemsByDrag(item.id, 'i2'));
+      await YW.data.updateItemPhotos(item.id, ['a', 'b']);
+      assert('替换图片', item.photoUrls.length === 2);
+      await YW.data.deleteItem(item.id);
+      assert('删除 YW', !YW.data.findItemById(item.id));
+      await YW.data.deletePerson(person.id);
+      assert('删除体育生', !YW.data.findPersonById(person.id));
+    } finally {
+      YW.storage = storage;
+    }
 
     writeResult(lines.join('\n') + '\n\n全部 smoke test 通过。');
   } catch (err) {
