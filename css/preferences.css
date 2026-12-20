@@ -74,9 +74,4 @@
   .athlete-switcher .switcher-chip:not(.active) {
     background: #efeff4;
   }
-
-  .athlete-switcher .switcher-chip.active {
-    background: #fff;
-    box-shadow: none;
-  }
 }
