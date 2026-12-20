@@ -69,3 +69,14 @@
     border-color: var(--ios-separator);
   }
 }
+
+@media (max-width: 768px) and (prefers-color-scheme: light) and (prefers-reduced-transparency: reduce) {
+  .athlete-switcher .switcher-chip:not(.active) {
+    background: #efeff4;
+  }
+
+  .athlete-switcher .switcher-chip.active {
+    background: #fff;
+    box-shadow: none;
+  }
+}
