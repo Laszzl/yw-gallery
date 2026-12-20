@@ -23,7 +23,11 @@
 
   /* 详情页头像略缩小，给触控滚动留空间 */
   .detail-hero-image-wrap {
-    width: min(300px, 65vw);
+    width: 172px;
+  }
+
+  .detail-hero-name {
+    font-size: 35px;
   }
 
   /* 横向卡片：触控滚动空间 */
@@ -31,12 +35,8 @@
     flex-basis: 280px;
   }
 
-  .athlete-gallery {
-    margin-top: 32px;
-  }
-
   .gallery-card {
-    flex-basis: 240px;
+    flex-basis: 184px;
   }
 }
 
@@ -73,7 +73,6 @@
 
   /* 防止横向溢出 */
   .view-panel,
-  .category-section,
   .settings-block,
   .glass-form {
     overflow-x: hidden;
@@ -99,20 +98,8 @@
     flex-basis: 220px;
   }
 
-  .athlete-gallery {
-    margin-top: 28px;
-  }
-
-  .gallery-card {
-    flex-basis: 200px;
-  }
-
   .athlete-selector-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .detail-hero-image-wrap {
-    width: min(280px, 60vw);
   }
 
   /* 图片缩略图 3 → 2 列 */

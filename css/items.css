@@ -3,6 +3,8 @@
 }
 
 .rail-list {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
   display: flex;
   gap: 18px;
   overflow-x: auto;
@@ -19,6 +21,11 @@
 
 .rail-card {
   flex: 0 0 296px;
+  scroll-snap-align: start;
+}
+
+.gallery-card {
+  flex-basis: 210px;
 }
 
 

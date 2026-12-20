@@ -2,24 +2,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 14px;
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 18px 0 8px;
+  padding: 8px 0 0;
   background: transparent;
   box-shadow: none;
 }
 
 .detail-hero-image-wrap {
   position: relative;
-  width: min(336px, 72vw);
+  width: 196px;
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 50%;
   z-index: 1;
-  border: 8px solid rgba(255, 255, 255, 0.82);
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14);
+  border: 5px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 7px 22px rgba(15, 23, 42, 0.10);
 }
 
 .detail-hero-image {
@@ -36,9 +36,9 @@
   align-items: center;
   justify-content: center;
   z-index: 2;
-  color: var(--primary-fg);
-  font-size: var(--text-xl);
-  background: linear-gradient(135deg, #3a3a3a, #1a1a1a);
+  color: var(--muted);
+  font-size: 15px;
+  background: var(--ios-fill, #e2e5eb);
   border-radius: 50%;
 }
 
@@ -53,8 +53,9 @@
 
 .detail-hero-name {
   font-size: var(--text-hero);
-  line-height: 0.95;
-  letter-spacing: -0.05em;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
   color: var(--text);
   margin: 0;
   text-align: center;
@@ -63,12 +64,12 @@
 .grouped-content {
   display: grid;
   gap: 28px;
-  margin-top: 40px;
+  margin-top: 26px;
 }
 
 /* ── Gallery section (athlete detail page) ── */
 .athlete-gallery {
-  margin-top: 40px;
+  margin-top: 26px;
 }
 
 .gallery-heading {
