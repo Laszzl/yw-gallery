@@ -750,26 +750,34 @@
   }
 
   .data-management .backup-section {
-    padding: 0;
     margin: 0;
-    background: none;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    overflow: visible;
+    padding: 14px;
+    border-radius: 20px;
+    gap: 14px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .data-management .backup-section + .backup-section {
-    border-top: 1px solid var(--line);
-    padding-top: 20px;
+  .data-management .storage-summary {
+    padding: 12px;
+    gap: 4px 10px;
+  }
+
+  .data-manage-actions {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+    gap: 10px;
+  }
+
+  .data-manage-actions > * {
+    min-width: 0;
+    padding-inline: 8px;
   }
 
   /* ── Action grids (stack vertically) ── */
   .inline-actions,
   .form-footer-actions,
   .person-photo-actions,
-  .person-create-actions,
-  .data-manage-actions {
+  .person-create-actions {
     display: grid;
     grid-template-columns: 1fr;
     gap: 10px;
