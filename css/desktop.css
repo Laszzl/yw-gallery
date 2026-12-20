@@ -18,8 +18,7 @@
   .brand-button,
   .primary-button,
   .secondary-button,
-  .file-picker.primary-button,
-  .switcher-chip.active {
+  .file-picker.primary-button {
     border: 0;
   }
 

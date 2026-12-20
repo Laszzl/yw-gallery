@@ -195,8 +195,11 @@
   font-size: 1.05rem;
   font-weight: 500;
   line-height: 1;
-  border-width: 1px;
   flex-shrink: 0;
+}
+
+.switcher-chip.active {
+  border: 0;
 }
 
 .app-main {
