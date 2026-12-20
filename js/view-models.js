@@ -3,6 +3,13 @@
 
   const state = YW.state.state;
 
+  function getCategoryOverview(personId) {
+    return YW.data.getOrderedGroupsForPerson(personId).map(group => ({
+      group,
+      categories: YW.data.getOrderedCategoriesForPersonGroup(personId, group.id),
+    }));
+  }
+
   function getPersonDetailViewModel(personId) {
     const itemsByCategory = new Map();
     for (const item of state.items) {
@@ -12,10 +19,10 @@
     }
 
     const groups = [];
-    for (const group of YW.data.getOrderedGroupsForPerson(personId)) {
+    for (const { group, categories: ordered } of getCategoryOverview(personId)) {
       const categories = [];
-      for (const category of YW.data.getOrderedCategoriesForPersonGroup(personId, group.id)) {
-        const items = (itemsByCategory.get(category.id) || []).slice().sort(YW.data.compareItemsForDisplay);
+      for (const category of ordered) {
+        const items = (itemsByCategory.get(category.id) || []).sort(YW.data.compareItemsForDisplay);
         if (!items.length) continue;
         categories.push({ category, items, ...YW.data.splitItemsByPhotos(items) });
       }
@@ -25,6 +32,7 @@
   }
 
   Object.assign(YW.viewModels, {
+    getCategoryOverview,
     getPersonDetailViewModel,
   });
 })(window.YW);

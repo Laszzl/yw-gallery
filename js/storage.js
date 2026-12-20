@@ -7,6 +7,11 @@
   let fileUsesIndexedDB = false;
   let writeQueue = Promise.resolve();
 
+  let reportFailure = message => console.error(message);
+  function setFailureHandler(handler) {
+    reportFailure = handler;
+  }
+
   function isFileProtocol() {
     return window.location.protocol === 'file:';
   }
@@ -78,15 +83,6 @@
     return { ok: false, storage: null, errors: [local.error, indexed.error] };
   }
 
-  function describeWriteError(error) {
-    const names = (error.errors || []).map(e => e?.name);
-    if (names.includes('QuotaExceededError')) return '浏览器存储空间不足，请换用空间充足的浏览器重试。';
-    if (names.includes('SecurityError') || names.includes('NotAllowedError')) {
-      return '浏览器限制了本地存储，请允许保存网站数据后重试。';
-    }
-    return '无法写入浏览器存储，请检查可用空间和存储权限。';
-  }
-
   function saveState(candidate = YW.state.serializeState()) {
     // 复制可变对象，排队期间后续编辑不会改变本次写入内容。
     const data = YW.state.sanitizeStateData(candidate);
@@ -119,7 +115,7 @@
       } catch (err) {
         needsSave = false;
         console.error(err);
-        await YW.modals.showModal(SAVE_FAILURE_MESSAGE);
+        await reportFailure(SAVE_FAILURE_MESSAGE);
       } finally {
         scheduledSave = null;
       }
@@ -133,6 +129,19 @@
     }, 0);
   }
 
+  // 已清洗的快照只有普通对象、数组和原始值。直接比较避免同时构造两份含图片的 JSON。
+  function sameData(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Array.isArray(a)) {
+      return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameData(v, b[i]));
+    }
+    if (Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && sameData(a[key], b[key]));
+  }
+
   function createStoredStateSnapshot(source, data) {
     const validation = YW.state.validateImportedState(data);
     if (!validation.ok) return { source, ok: false, message: validation.message };
@@ -142,7 +151,6 @@
       data: validation.data,
       weight: getStoredStateWeight(validation.data),
       revision: Number.isSafeInteger(data._ywRevision) && data._ywRevision > 0 ? data._ywRevision : 0,
-      get fingerprint() { return JSON.stringify(validation.data); },
     };
   }
 
@@ -154,7 +162,7 @@
       return { snapshot: local, shouldMigrateLocal: true, shouldRemoveLocal: true, conflict: null };
     }
     if (indexed && (indexed.weight > 0 || indexed.revision > 0)) {
-      if (local && local.fingerprint !== indexed.fingerprint) {
+      if (local && !sameData(local.data, indexed.data)) {
         return {
           snapshot: indexed,
           shouldMigrateLocal: false,
@@ -184,7 +192,7 @@
       return {
         snapshot: local,
         shouldMirrorLocal: false,
-        conflict: indexed && indexed.fingerprint !== local.fingerprint
+        conflict: indexed && !sameData(indexed.data, local.data)
           ? (indexed.weight > 0 ? 'nonEmptyIndexedDB' : 'emptyIndexedDB')
           : null,
       };
@@ -264,7 +272,7 @@
         fileUsesIndexedDB = !mirror.ok;
       } else if (changed) {
         const saved = await saveState();
-        if (!saved.ok) await YW.modals.showModal('已载入备份，但本机存储空间不足或不可用。请先导出备份。');
+        if (!saved.ok) await reportFailure('已载入备份，但本机存储空间不足或不可用。请先导出备份。');
       }
       return true;
     }
@@ -284,7 +292,7 @@
       if (decision.shouldRemoveLocal && result && result.storage === 'indexedDB') {
         try {
           const latest = readLocalStorageSnapshot();
-          if (latest?.revision === decision.snapshot.revision && latest.fingerprint === decision.snapshot.fingerprint) {
+          if (latest?.revision === decision.snapshot.revision && sameData(latest.data, decision.snapshot.data)) {
             localStorage.removeItem(STORAGE_KEY);
           }
         } catch (error) {
@@ -297,77 +305,23 @@
     return true;
   }
 
-  function exportData() {
-    const data = YW.state.serializeState();
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `yw_backup_${dateStr}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
-  }
-
-  async function importData(file) {
-    if (!file) return;
-    if (!file.name.endsWith('.json') && file.type !== 'application/json') {
-      await YW.modals.showModal('请选择 .json 格式的备份文件');
-      return;
-    }
-
-    let data;
-    try {
-      const text = await file.text();
-      data = JSON.parse(text);
-    } catch (e) {
-      await YW.modals.showModal('文件格式错误，无法解析 JSON 数据');
-      return;
-    }
-
-    return restoreBackup(data);
-  }
-
-  async function restoreBackup(data, source = '备份') {
-    const validation = YW.state.validateImportedState(data);
-    if (!validation.ok) {
-      await YW.modals.showModal(validation.message);
-      return;
-    }
-
-    const confirmed = await YW.modals.showModal(
-      `确认导入${source}（${data.people.length} 位体育生、${data.items.length} 条 YW）吗？将替换当前所有数据（${YW.state.state.people.length} 位体育生、${YW.state.state.items.length} 条 YW）。此操作不可撤销。`,
-      { showCancel: true }
-    );
-    if (!confirmed) return;
-
-    YW.state.normalizeState(validation.data);
-    const shell = YW.dom?.elements.pageShell;
-    if (shell) shell.inert = true;
-    try {
-      await saveStateStrict(validation.data);
-    } catch (error) {
-      await YW.modals.showModal('导入未完成，原数据已保留。' + describeWriteError(error));
-      return false;
-    } finally {
-      if (shell) shell.inert = false;
-    }
-    YW.state.restoreStateFromData(validation.data);
-    YW.state.ensureValidViewState();
-    YW.render.renderAll();
-    await YW.modals.showModal(`数据导入成功！已恢复 ${YW.state.state.people.length} 位体育生、${YW.state.state.items.length} 条 YW`);
-    return true;
+  function estimateGalleryBytes() {
+    // Base64 图片为 ASCII，直接累计长度，只编码其余元数据。
+    let photoBytes = 0;
+    const metadata = JSON.stringify(YW.state.serializeState(), (_, value) => {
+      if (typeof value !== 'string' || !value.startsWith('data:image/')) return value;
+      photoBytes += value.length;
+      return '';
+    });
+    return photoBytes + new Blob([metadata]).size;
   }
 
   async function describeStorage() {
     if (isFileProtocol()) {
       try {
-        const record = fileUsesIndexedDB
-          ? JSON.stringify(YW.state.serializeState())
-          : localStorage.getItem(STORAGE_KEY) || '';
-        const bytes = new Blob([record]).size;
+        const bytes = fileUsesIndexedDB
+          ? estimateGalleryBytes()
+          : new Blob([localStorage.getItem(STORAGE_KEY) || '']).size;
         if (!bytes) return '已用 0 KB';
         if (bytes < 1024) return '已用不足 1 KB';
         if (bytes < 1048576) return '已用 ' + Math.round(bytes / 1024) + ' KB';
@@ -387,8 +341,8 @@
   }
 
   Object.assign(YW.storage, {
+    setFailureHandler,
     describeStorage,
-    restoreBackup,
     openDB,
     saveState,
     saveStateStrict,
@@ -398,7 +352,5 @@
     chooseLoadSource,
     chooseFileProtocolLoadSource,
     loadState,
-    exportData,
-    importData,
   });
 })(window.YW);

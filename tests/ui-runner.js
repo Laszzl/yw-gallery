@@ -28,6 +28,9 @@
     const app = w.YW;
     const doc = w.document;
     check('隔离存储', app.config.DB_NAME === key && app.config.STORAGE_KEY === key);
+    check('所有样式模块已加载', Array.from(doc.styleSheets[0].cssRules)
+      .filter(rule => rule.type === w.CSSRule.IMPORT_RULE)
+      .every(rule => rule.styleSheet?.cssRules.length > 0));
     await app.events.initApp();
     const el = app.dom.elements;
     const canvas = doc.createElement('canvas');
@@ -63,6 +66,17 @@
           Math.abs(chips[2].getBoundingClientRect().right - el.switcherScrollArea.getBoundingClientRect().right) < 5);
       }
     }
+    for (let i = 0; i < 10; i++) {
+      app.render.showSettingsView();
+      app.render.showAthleteView('p0');
+    }
+    check('重复切换后卡片数量稳定', doc.querySelectorAll('.rail-card[data-item-id]').length === items.length);
+    const toggle = doc.querySelector('[data-subcategory-toggle]');
+    toggle.click();
+    check('详情折叠只触发一次', app.state.state.collapsedSubcategories['p0:c'] && toggle.getAttribute('aria-expanded') === 'false');
+    toggle.click();
+    app.render.refreshItemCard('i0');
+    check('局部刷新保留排序', doc.querySelector('[data-item-id]').dataset.itemId === 'i0');
     const cards = doc.querySelectorAll('.rail-card[data-item-id]');
     check('按输入设备启用拖拽', cards[0].draggable === app.config.isMacDevice);
     if (app.config.isMacDevice) {
@@ -80,12 +94,15 @@
     check('图片管理缩略图', el.photoThumbGrid.children.length === 2);
     app.modals.closePhotoManageModal();
     const blob = await new Promise(resolve => canvas.toBlob(resolve));
+    frame.scrollIntoView();
     const cropped = app.crop.showCropModal(blob, 0.8);
     await new Promise((resolve, reject) => {
       el.cropImage.addEventListener('load', resolve, { once: true });
       el.cropImage.addEventListener('error', reject, { once: true });
     });
-    await tick();
+    // WebKit 会暂停屏幕外 iframe 的动画帧，父页完成布局不代表裁剪框已就绪。
+    await new Promise(resolve => w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)));
+    check('裁剪框就绪', parseFloat(el.cropRect.style.width) > 0);
     el.cropConfirmBtn.click();
     const result = await cropped;
     check('裁剪输出 JPEG', result.file?.type === 'image/jpeg');

@@ -1,0 +1,78 @@
+#addView {
+  display: grid;
+  gap: 12px;
+}
+
+.add-item-form {
+  gap: 24px;
+}
+
+.add-row-grid {
+  align-items: start;
+}
+
+.add-row-grid > label,
+.add-row-grid > .form-spacer {
+  min-height: 100%;
+}
+
+.add-row-grid-bottom > label {
+  margin: 0;
+}
+
+.checkbox-panel {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  min-height: var(--field-height);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  box-shadow: var(--shadow-control);
+  transition: transform 0.22s var(--ease-apple), box-shadow 0.22s var(--ease-apple), border-color 0.22s var(--ease-apple);
+}
+
+.checkbox-panel-inline {
+  min-height: var(--field-height);
+  align-items: center;
+}
+
+
+.upload-card,
+.small-upload {
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-soft);
+}
+
+.upload-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+.upload-title {
+  display: block;
+  font-weight: 600;
+}
+
+.upload-summary {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+.small-upload {
+  min-height: 100%;
+  padding: 16px 20px;
+}
+
+.form-footer-actions {
+  justify-content: center;
+  padding-top: 8px;
+}

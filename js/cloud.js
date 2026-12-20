@@ -75,7 +75,7 @@
   async function download() {
     const backup = await request('/rest/v1/rpc/yw_load', {});
     if (!backup?.revision) return '此账号暂无云端备份。';
-    const restored = await YW.storage.restoreBackup(backup.data, '云端备份');
+    const restored = await YW.backup.restoreBackup(backup.data, '云端备份');
     return restored ? '已从云端恢复到本机。' : '未替换本机数据。';
   }
 

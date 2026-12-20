@@ -1,0 +1,151 @@
+/* ═══════════════════════════════════════════════
+   通用移动端适配：iPad 横版 (≤1366px) · iPad 竖版 (≤1024px)
+   Mac 端（>1366px）使用上方默认样式，不做修改
+   ═══════════════════════════════════════════════ */
+
+/* ── iPad 横版（仅触控微调，布局保持 Mac 原样）── */
+@media (max-width: 1366px) {
+  /* 按钮间距适配触控 */
+  .topbar-actions,
+  .person-photo-actions,
+  .person-create-actions,
+  .inline-actions,
+  .overview-group-actions,
+  .subcategory-actions,
+  .form-footer-actions {
+    gap: 16px;
+  }
+
+  /* 弹窗加宽，触摸更友好 */
+  .modal-content {
+    width: min(480px, 94vw);
+  }
+
+  /* 详情页头像略缩小，给触控滚动留空间 */
+  .detail-hero-image-wrap {
+    width: min(300px, 65vw);
+  }
+
+  /* 横向卡片：触控滚动空间 */
+  .rail-card {
+    flex-basis: 280px;
+  }
+
+  .athlete-gallery {
+    margin-top: 32px;
+  }
+
+  .gallery-card {
+    flex-basis: 240px;
+  }
+}
+
+/* ── iPad 竖版 ── */
+@media (max-width: 1024px) {
+  /* 表单：3/4 列 → 2 列 */
+  .form-grid.three-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .add-row-grid-bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .person-form-layout,
+  .person-manager-layout {
+    grid-template-columns: 1fr;
+  }
+
+  /* 2 列 → 1 列 */
+  .dual-upload-grid,
+  .form-grid.two-columns {
+    grid-template-columns: 1fr;
+  }
+
+  /* 设置页：双列 → 单列 */
+  .settings-stack-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  /* 防止横向溢出 */
+  .view-panel,
+  .category-section,
+  .settings-block,
+  .glass-form {
+    overflow-x: hidden;
+  }
+
+  .person-create-actions,
+  .person-photo-actions {
+    width: 100%;
+  }
+
+  .manager-row .order-actions {
+    margin-left: 0 !important;
+    margin-top: 12px;
+  }
+
+  /* 页面宽度 */
+  .page-shell {
+    width: min(100% - 32px, 1024px);
+  }
+
+  /* 卡片 */
+  .rail-card {
+    flex-basis: 220px;
+  }
+
+  .athlete-gallery {
+    margin-top: 28px;
+  }
+
+  .gallery-card {
+    flex-basis: 200px;
+  }
+
+  .athlete-selector-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .detail-hero-image-wrap {
+    width: min(280px, 60vw);
+  }
+
+  /* 图片缩略图 3 → 2 列 */
+  .photo-thumb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 日期选择器 */
+  .date-picker-modal-content {
+    width: min(380px, 94vw);
+    padding: 24px 20px;
+  }
+
+  .date-picker-columns {
+    height: 200px;
+  }
+}
+
+/* ── iPad 竖版设置页细化 ── */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .person-manager-layout .person-photo-actions,
+  .person-card-form .person-create-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .person-manager-layout .person-photo-actions .danger-button,
+  .person-card-form .person-create-actions .primary-button {
+    grid-column: 1 / -1;
+  }
+
+  .person-upload-summary-grid,
+  .settings-field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

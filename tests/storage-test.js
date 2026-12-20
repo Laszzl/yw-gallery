@@ -32,11 +32,11 @@ async function run() {
     getItem: () => local,
     removeItem() { local = null; },
   };
-  assert.equal(await app.storage.restoreBackup(candidate), false);
+  assert.equal(await app.backup.restoreBackup(candidate), false);
   assert.equal(JSON.stringify(app.state.serializeState()), previous);
   assert.match(message, /空间不足/);
   context.localStorage.setItem = (_, value) => { local = value; };
-  assert.equal(await app.storage.restoreBackup(candidate), true);
+  assert.equal(await app.backup.restoreBackup(candidate), true);
   assert.equal(JSON.parse(local).people[0].id, 'new');
   assert(!('_ywRevision' in app.state.serializeState()));
   context.location.protocol = 'http:';
@@ -73,8 +73,21 @@ async function run() {
   };
   const photo = 'data:image/jpeg;base64,' + 'A'.repeat(6 * 1024 * 1024);
   const large = { ...candidate, people: [{ id: 'large', name: '测试', galleryPhotos: [photo] }] };
+  // 让快照差异落在图库末尾，检查完全相同和等长但不同的内容。
+  const photos = Array.from({ length: 512 }, (_, i) => photo.slice(0, 32768) + i);
+  const snapshot = (source, galleryPhotos) => app.storage.createStoredStateSnapshot(source, {
+    ...candidate, people: [{ ...candidate.people[0], galleryPhotos }],
+  });
+  const before = snapshot('indexedDB', photos);
+  const copy = snapshot('localStorage', photos);
+  const changed = snapshot('localStorage', [...photos.slice(0, -1), photos[0] + '00']);
+  const start = performance.now();
+  assert.equal(app.storage.chooseLoadSource(before, copy).conflict, null);
+  assert.equal(app.storage.chooseLoadSource(before, changed).conflict, 'nonEmptyLocalStorage');
+  assert.equal(app.storage.chooseFileProtocolLoadSource(before, changed).conflict, 'nonEmptyIndexedDB');
+  console.log('PASS 512 张图片快照比较，耗时 ' + (performance.now() - start).toFixed(2) + ' ms');
   const file = new File([JSON.stringify(large)], 'large.json', { type: 'application/json' });
-  assert.equal(await app.storage.importData(file), true);
+  assert.equal(await app.backup.importData(file), true);
   assert.equal(local, smallRecord);
   assert.equal(indexed.people[0].id, 'large');
   const revision = indexed._ywRevision;
@@ -83,10 +96,19 @@ async function run() {
   assert.equal(app.state.state.people[0].galleryPhotos[0].length, photo.length);
   assert.equal(indexed._ywRevision, revision);
   assert.equal(await app.storage.describeStorage(), '已用 6 MB');
+  let exported;
+  context.URL = {
+    createObjectURL(blob) { exported = blob; return 'blob:test'; },
+    revokeObjectURL(url) { assert.equal(url, 'blob:test'); },
+  };
+  context.document.createElement = () => ({ click() { assert.match(this.download, /^yw_backup_.*\.json$/); } });
+  context.document.body = { appendChild() {}, removeChild() {} };
+  app.backup.exportData();
+  assert.equal(await exported.text(), JSON.stringify(app.state.serializeState(), null, 2));
   const db = context.indexedDB;
   context.indexedDB = { open() { throw new DOMException('denied', 'SecurityError'); } };
   context.localStorage.setItem = () => { throw new DOMException('denied', 'SecurityError'); };
-  assert.equal(await app.storage.restoreBackup(candidate), false);
+  assert.equal(await app.backup.restoreBackup(candidate), false);
   assert.match(message, /限制了本地存储/);
   assert.equal(app.state.state.people[0].id, 'large');
   assert.equal(indexed._ywRevision, revision);
@@ -95,10 +117,10 @@ async function run() {
   await app.storage.loadState();
   assert.equal(app.state.state.people.length, 0);
   context.localStorage.setItem = writeLocal;
-  assert.equal(await app.storage.restoreBackup(candidate), true);
+  assert.equal(await app.backup.restoreBackup(candidate), true);
   assert.equal(JSON.parse(local)._ywRevision, indexed._ywRevision);
   context.location.protocol = 'http:';
-  console.log('PASS 6 MB 导入、重载、用量、权限失败保护、清空与恢复双写');
+  console.log('PASS 6 MB 导入、导出、重载、用量、权限失败保护、清空与恢复双写');
   let saved;
   context.fetch = async (url, options) => {
     const body = options.body && JSON.parse(options.body);

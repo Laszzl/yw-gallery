@@ -97,13 +97,13 @@
     });
 
     elements.settingsDeletePersonBtn.addEventListener('click', () => handleDeleteCurrentPerson());
-    elements.exportDataBtn.addEventListener('click', () => YW.storage.exportData());
+    elements.exportDataBtn.addEventListener('click', () => YW.backup.exportData());
 
     elements.importDataInput.addEventListener('change', async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
       try {
-        await YW.storage.importData(file);
+        await YW.backup.importData(file);
       } finally {
         event.target.value = '';
       }
@@ -225,6 +225,7 @@
 
   async function initApp() {
     YW.dom.cacheElements();
+    YW.storage.setFailureHandler(message => YW.modals.showModal(message));
     await YW.storage.loadState();
     await YW.data.syncMissingGroupOrders();
     if (YW.state.state.people.length > 0) {

@@ -25,10 +25,13 @@
 - `css/tokens.css`：CSS 变量、全局色彩/尺寸 token 和基础设计参数。
 - `css/base.css`：基础 reset、body、通用按钮/输入/焦点可见性基础。
 - `css/layout.css`：页面 shell、topbar、主视图布局、主页空状态和通用布局容器。
-- `css/components.css`：主页卡片、详情页、画廊、设置块、表单块、YW 卡片和 rail 等组件样式。
+- `css/components.css`：品类标题、折叠状态和管理行等共用样式。
+- `css/home.css`、`css/forms.css`、`css/gallery.css`：主页卡片、添加表单、详情头像与画廊。
+- `css/items.css`、`css/settings.css`：YW 卡片与横向轨道、设置与表单布局。
 - `css/modals.css`：日期选择器、通用弹窗、图片缩略图、操作弹窗和状态开关样式。
-- `css/responsive.css`：iPad/iPhone 断点、移动端 Liquid Glass、bottom sheet 以及保持原级联顺序所需的后置裁剪/数据管理规则。
-- `css/preferences.css`：Mac hover/拖拽提示、减少动态效果、暗色模式和减少透明度规则。
+- `css/ipad.css`、`css/iphone.css`：平板横竖屏断点、手机 Liquid Glass 与 bottom sheet。
+- `css/crop.css`、`css/photo-counter.css`：裁剪与图片计数，保留在设备断点之后。
+- `css/desktop.css`、`css/motion.css`、`css/dark.css`、`css/preferences.css`：按顺序处理桌面交互、全局减少动态效果、暗色模式和手机系统偏好。
 
 新增或调整样式时优先放入对应 `css/*.css` 模块；`styles.css` 只维护 import 顺序。拆分 CSS 时必须保持级联顺序，避免移动规则导致 iPhone、暗色模式或系统偏好覆盖失效。
 
@@ -37,14 +40,16 @@
 - `js/utils.js`：通用纯函数与轻量 DOM helper；避免放入具体业务流程。
 - `js/state.js`：state/viewState、序列化、数据归一化、导入数据清洗和视图状态兜底。
 - `js/validators.js`：导入数据校验，包括根结构、重复 ID、引用关系、数量、日期、布尔值和图片数组类型。
-- `js/storage.js`：IndexedDB/localStorage 读写、迁移、导入导出、保存队列、容量提示（describeStorage）与本地和云端共用的恢复入口（restoreBackup）。
-- `js/cloud.js`：Supabase Auth 登录、退出和手动上传、恢复。getEmail 仅提供当前登录邮箱，界面由 render.js 的 syncCloud 更新。
+- `js/storage.js`：IndexedDB/localStorage 读写、迁移、保存队列和容量估算。events.js 通过 setFailureHandler 绑定失败提示。
+- `js/backup.js`：YW.backup 管理 JSON 导入导出，本地与云端共用 restoreBackup 校验、确认、保存和刷新。
+- `js/cloud.js`：Supabase Auth 登录、退出和手动上传、恢复。getEmail 仅提供当前登录邮箱，界面由 render-settings.js 的 syncCloud 更新。
 - `js/formatters.js`：集中维护面向 UI 的展示文案与日期/数量状态格式化。
 - `js/data.js`：业务数据查询、创建、删除、排序、状态切换和图片集合写入等数据层操作。
 - `js/media.js`：FileReader、图片 Data URL 读取和后续图片处理能力。
-- `js/view-models.js`：页面展示所需的派生数据结构；不直接写入持久化 state。
+- `js/view-models.js`：设置和详情共用的品类顺序（getCategoryOverview）与详情分组；不直接写入持久化 state。
 - `js/dom.js`：集中缓存稳定 DOM 节点和模板引用；新增稳定 DOM 查询优先放这里。
-- `js/render.js`：所有视图渲染、列表生成、视图切换和 UI 同步。
+- `js/render.js`：页面调度、导航、表单选项、共享模板与折叠交互。
+- `js/render-home.js`、`js/render-items.js`、`js/render-athlete.js`、`js/render-settings.js`：依次扩展 YW.render，负责主页、YW 卡片与局部刷新、个人详情与画廊、设置与云端状态。卡片模块在详情模块之前加载。
 - `js/forms.js`：表单提交、表单锁、文件摘要、设置页图片输入处理。
 - `js/events.js`：应用初始化和长期存在的事件绑定；避免重复绑定短生命周期节点。
 - `js/modals.js`：通用弹窗、确认弹窗、YW 操作弹窗。
@@ -170,7 +175,7 @@
 - localStorage 回退: key `yw_data`，IndexedDB 失败时自动回退写入。
 - `_ywRevision` 是存储层写入的本机版本号，旧记录视为 0。它不进入业务 state、云端数据或 JSON 导出。明确保存的空记录也参与版本判断。
 - 本地服务器默认优先有效 IndexedDB。localStorage 具有更高版本时优先恢复并迁移，迁移成功后仅清理未变化的副本。旧版非空冲突保留原 IndexedDB 优先策略。
-- 双击打开时优先读取有效的非空或带版本 localStorage。缺少该记录时从 IndexedDB 恢复并尝试镜像。先保存 localStorage，再尝试 IndexedDB，镜像失败不影响本地保存。
+- 双击打开时较新版本优先，同版本优先有效的非空或带版本 localStorage。缺少本地记录或 IndexedDB 更新时从 IndexedDB 恢复并尝试镜像。先保存 localStorage，再尝试 IndexedDB，任一成功即可。快照逐字段比较，容量估算按 Base64 字符长度累计图片大小。
 - 导入与云端恢复均先校验并确认，使用 normalizeState(candidate) 整理独立副本，saveStateStrict(candidate) 成功后才替换内存数据。
 - 设置页显示站点容量估算。双击场景显示本地记录的估计大小，达到 3 MB 提醒备份，实际配额由浏览器决定。
 - 导出/导入: JSON 文件下载 + 上传验证。
@@ -224,8 +229,8 @@
 
 ### DOM、事件与渲染
 - 稳定 DOM 查询集中在 `js/dom.js`；其他模块优先使用 `YW.dom.elements` 和模板引用。
-- 渲染模板内部查找允许在 `render.js`、`photo-manager.js`、`date-picker.js` 等模块内基于克隆片段或局部容器查询。
-- 渲染逻辑集中在 `js/render.js`，数据函数不直接拼 DOM，事件模块不直接承担整块视图生成。
+- 渲染模板内部查找允许在 `render*.js`、`photo-manager.js`、`date-picker.js` 等模块内基于克隆片段或局部容器查询。
+- 渲染逻辑集中在 `js/render*.js`，数据函数不直接拼 DOM，事件模块不直接承担整块视图生成。
 - 长生命周期事件在 `js/events.js` 初始化时绑定；渲染生成的短生命周期节点可在对应 render 函数中绑定。
 - 弹窗、图片管理、裁剪等临时上下文可在所属模块绑定一次性 handler，但关闭或重建时必须清理。
 - 事件绑定应避免重复注册；重新渲染前优先 `replaceChildren()` 重建局部节点。
@@ -265,7 +270,7 @@
 
 - 修改代码后刷新浏览器即可生效。
 - 文档或代码修改后，提交前运行 `git diff -- AGENTS.md CLAUDE.md` 或对应文件 diff 审阅变更。
-- 轻量架构验证可通过静态服务打开 `tests/smoke.html`；测试逻辑位于 `tests/smoke-runner.js`，不引入测试框架或构建步骤。运行 `node tests/storage-test.js` 检查模拟保存失败及云端交互，通过静态服务访问 `tests/ui.html` 检查隔离 IndexedDB 和不同宽度的界面。
+- 运行 `node tests/architecture-test.js` 检查入口与模块。轻量架构验证可通过静态服务打开 `tests/smoke.html`；测试逻辑位于 `tests/smoke-runner.js`，不引入测试框架或构建步骤。运行 `node tests/storage-test.js` 检查模拟保存失败及云端交互，通过静态服务访问 `tests/ui.html` 检查隔离 IndexedDB 和不同宽度的界面。
 - 提交前确认 `git status --short` 只包含本次任务预期文件。
 - 完成验证并确认 `git status --short` 只包含本次任务预期文件后，自动提交并推送到 GitHub（git add + commit + push）。
 - 代码变更导致 `AGENTS.md` 或 `CLAUDE.md` 描述不符时，询问用户是否同步更新规范。

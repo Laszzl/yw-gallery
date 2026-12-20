@@ -1,0 +1,170 @@
+/* ═══════════════════════════════════════════════
+   Mac Desktop Only — hover (触摸设备不生效)
+   Apple-inspired: luminance/scale, no translateY lift
+   ═══════════════════════════════════════════════ */
+@media (hover: hover) and (pointer: fine) {
+  .rail-card[draggable="true"],
+  .overview-group-card[draggable="true"],
+  .overview-category-row[draggable="true"] {
+    cursor: grab;
+  }
+
+  .rail-card[draggable="true"].dragging,
+  .overview-group-card[draggable="true"].dragging,
+  .overview-category-row[draggable="true"].dragging {
+    cursor: grabbing;
+  }
+
+  .brand-button,
+  .primary-button,
+  .secondary-button,
+  .file-picker.primary-button,
+  .switcher-chip.active {
+    border: 0;
+  }
+
+  .danger-button,
+  .danger-lite-button {
+    border: 1px solid transparent;
+  }
+
+  /* ── Filled Buttons: illuminate via brightness ── */
+  .brand-button:hover,
+  .primary-button:hover,
+  .secondary-button:hover,
+  .file-picker.primary-button:hover,
+  .switcher-chip.active:hover {
+    filter: brightness(var(--hover-brand-brightness));
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .brand-button:active,
+  .primary-button:active,
+  .secondary-button:active,
+  .file-picker.primary-button:active,
+  .switcher-chip.active:active {
+    filter: brightness(0.94);
+    transition: filter 0.08s var(--ease-apple);
+  }
+
+  /* ── Ghost Buttons: surface brightens, border surfaces ── */
+  .mini-button:hover,
+  .mini-file-button:hover,
+  .subtle-icon-btn:hover,
+  .file-picker:not(.primary-button):hover,
+  .switcher-chip:not(.active):hover {
+    background: rgba(17, 17, 17, 0.05);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: var(--hover-control-shadow);
+  }
+
+  /* Override: remove shadow from switcher-chip hover only */
+  .switcher-chip:not(.active):hover {
+    box-shadow: none;
+  }
+
+  .mini-button:active,
+  .mini-file-button:active,
+  .subtle-icon-btn:active,
+  .file-picker:not(.primary-button):active,
+  .switcher-chip:not(.active):active {
+    background: rgba(17, 17, 17, 0.06);
+    transition: background 0.08s var(--ease-apple);
+  }
+
+  /* ── Danger Buttons ── */
+  .danger-button:hover,
+  .danger-lite-button:hover {
+    background: var(--hover-danger-bg);
+    border-color: var(--hover-danger-border);
+    box-shadow: var(--hover-control-shadow);
+  }
+
+  .danger-button:active,
+  .danger-lite-button:active {
+    filter: brightness(0.94);
+    transition: filter 0.08s var(--ease-apple);
+  }
+
+  /* ── Form Fields ── */
+  :is(input[type="text"], input[type="email"], input[type="password"]):hover,
+  input[type="number"]:hover,
+  input[type="date"]:hover,
+  select:hover,
+  .date-display-button:hover {
+    background-color: var(--hover-field-bg);
+    border-color: var(--hover-field-border);
+    box-shadow: var(--hover-control-shadow);
+  }
+
+  .date-display-button:hover .date-chevron {
+    opacity: 0.6;
+  }
+
+  /* ── Checkbox / Toggle ── */
+  .checkbox-panel:hover {
+    border-color: var(--hover-field-border);
+    box-shadow: var(--hover-control-shadow);
+  }
+
+  .checkbox-label:hover .checkbox-ui {
+    border-color: var(--hover-field-border);
+    box-shadow: 0 0 0 4px var(--hover-date-item-bg);
+  }
+
+  .toggle-switch:hover {
+    box-shadow: 0 0 0 4px var(--hover-date-item-bg);
+  }
+
+  .toggle-switch.active:hover {
+    filter: brightness(1.03);
+  }
+
+  /* ── Date Picker Items ── */
+  .date-col-item:hover {
+    color: var(--text);
+    background: var(--hover-date-item-bg);
+    font-weight: 500;
+  }
+
+  /* ── Cards: subtle scale lift ── */
+  .selector-card:hover {
+    transform: scale(1.006);
+    border-color: var(--hover-control-border);
+    box-shadow: var(--hover-panel-shadow);
+  }
+
+  .selector-card:hover .selector-image {
+    transform: scale(1.018);
+  }
+
+  .gallery-card:hover {
+    transform: scale(1.008);
+    box-shadow: var(--hover-panel-shadow);
+  }
+
+  /* ── Photo Thumbnails ── */
+  .photo-thumb-item:hover .photo-thumb-replace {
+    opacity: 1;
+  }
+
+  .photo-thumb-item:hover {
+    transform: scale(1.015);
+    box-shadow: var(--hover-control-shadow);
+  }
+
+  .photo-thumb-replace:hover {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  /* ── Crop ── */
+  .crop-rect:hover {
+    border-color: #9ed0f5;
+    box-shadow: 0 0 0 3px rgba(124, 184, 228, 0.14);
+  }
+
+  .crop-handle:hover {
+    transform: scale(1.04);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+  }
+}
